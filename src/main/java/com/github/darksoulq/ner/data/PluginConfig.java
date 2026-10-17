@@ -1,9 +1,15 @@
 package com.github.darksoulq.ner.data;
 
 import com.github.darksoulq.abyssallib.common.config.Config;
+import com.github.darksoulq.abyssallib.common.serialization.fixer.DataFixer;
 
 public class PluginConfig {
-    public final Config config = new Config("ner", "config").schema(1).apply();
+    public final Config config = new Config("ner", "config").schema(2)
+        .fix(1, DataFixer.transformValue("recipes", DataFixer.compose(
+            DataFixer.hoistKey("vanilla", "villager_trades"),
+            DataFixer.hoistKey("vanilla", "villager_trades"),
+            DataFixer.removeKey("vanilla")
+        ))).apply();
 
     public final Config.Value<Boolean> bookOnJoin = config.value("book.on_join", false);
     public final Config.Value<Boolean> metrics = config.value("metrics", true);
@@ -18,15 +24,15 @@ public class PluginConfig {
     public final Config.Value<Boolean> enableSmithing = config.value("recipes.smithing", true);
 
     //? if >=26.3 {
-    /*public final Config.Value<Boolean> enableVillagerTrades = config.value("recipes.vanilla.villager_trades", true);
-    public final Config.Value<Boolean> enableWanderingTrader = config.value("recipes.vanilla.wandering_trader", true);
+    /*public final Config.Value<Boolean> enableVillagerTrades = config.value("recipes.villager_trades", true);
+    public final Config.Value<Boolean> enableWanderingTrader = config.value("recipes.wandering_trader", true);
     public final Config.Value<Boolean> enableBrewing = config.value("recipes.brewing", true);
     *///?} else {
     public final Config.Value<Boolean> enableVillagerTrades = config.value("recipes.villager_trades", true);
     public final Config.Value<Boolean> enableWanderingTrader = config.value("recipes.wandering_trader", true);
     //?}
 
-    public final Config.Value<Boolean> enableCartographerTrades = config.value("recipes.villager_cartographer", true);
+    public final Config.Value<Boolean> enableCartographerTrades = config.value("recipes.villager_cartographer", false);
 
     public PluginConfig() {
         config.save();
