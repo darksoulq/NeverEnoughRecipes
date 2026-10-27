@@ -1,5 +1,6 @@
 package com.github.darksoulq.ner.registry;
 
+import com.github.darksoulq.ner.NeverEnoughRecipes;
 import com.github.darksoulq.ner.layout.RecipeCategory;
 import com.github.darksoulq.ner.model.PagedSection;
 import com.github.darksoulq.ner.model.ParsedRecipeView;
@@ -203,6 +204,25 @@ public class RecipeManager {
                     }
                 }
             }
+        }
+
+        Set<String> discovered = IngredientManager.getAllNamespaces();
+        discovered.remove("unknown");
+
+        Map<String, Boolean> currentOrder = NeverEnoughRecipes.CONFIG.namespaceOrder.get();
+        Map<String, Boolean> newOrder = currentOrder != null ? new LinkedHashMap<>(currentOrder) : new LinkedHashMap<>();
+
+        boolean changed = false;
+        for (String ns : discovered) {
+            if (!newOrder.containsKey(ns)) {
+                newOrder.put(ns, true);
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            NeverEnoughRecipes.CONFIG.namespaceOrder.set(newOrder);
+            NeverEnoughRecipes.CONFIG.config.save();
         }
     }
 

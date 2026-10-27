@@ -1,7 +1,12 @@
 package com.github.darksoulq.ner.data;
 
 import com.github.darksoulq.abyssallib.common.config.Config;
+import com.github.darksoulq.abyssallib.common.serialization.Codec;
+import com.github.darksoulq.abyssallib.common.serialization.Codecs;
 import com.github.darksoulq.abyssallib.common.serialization.fixer.DataFixer;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class PluginConfig {
     public final Config config = new Config("ner", "config").schema(2)
@@ -24,15 +29,18 @@ public class PluginConfig {
     public final Config.Value<Boolean> enableSmithing = config.value("recipes.smithing", true);
 
     //? if >=26.3 {
-    /*public final Config.Value<Boolean> enableVillagerTrades = config.value("recipes.villager_trades", true);
-    public final Config.Value<Boolean> enableWanderingTrader = config.value("recipes.wandering_trader", true);
     public final Config.Value<Boolean> enableBrewing = config.value("recipes.brewing", true);
-    *///?} else {
+    //?}
     public final Config.Value<Boolean> enableVillagerTrades = config.value("recipes.villager_trades", true);
     public final Config.Value<Boolean> enableWanderingTrader = config.value("recipes.wandering_trader", true);
-    //?}
 
     public final Config.Value<Boolean> enableCartographerTrades = config.value("recipes.villager_cartographer", false);
+
+    public final Config.Value<Map<String, Boolean>> namespaceOrder = config.value(
+        "namespaces",
+        new LinkedHashMap<>(Map.of("minecraft", true)),
+        Codec.map(Codecs.STRING, Codecs.BOOLEAN)
+    );
 
     public PluginConfig() {
         config.save();

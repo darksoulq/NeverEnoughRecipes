@@ -181,10 +181,15 @@ public class IngredientManager {
     public static void addItem(ItemStack item) {
         if (item == null || item.isEmpty()) return;
         ItemStack normalized = deduplicate(item.asOne());
-        if (!HIDDEN_ITEMS.contains(normalized)) {
-            ALL_ITEMS.add(normalized);
-            String ns = normalized.getType().getKey().getNamespace();
+
+        String ns = ITEM_NAMESPACES.get(normalized);
+        if (ns == null) {
+            ns = normalized.getType().getKey().getNamespace();
             ITEM_NAMESPACES.putIfAbsent(normalized, ns);
+        }
+
+        if (!isHidden(normalized)) {
+            ALL_ITEMS.add(normalized);
             CUSTOM_ORDER.putIfAbsent(normalized, ORDER_COUNTER.getAndIncrement());
 
             Component comp = normalized.hasData(DataComponentTypes.CUSTOM_NAME) ? normalized.getData(DataComponentTypes.CUSTOM_NAME) : (normalized.hasData(DataComponentTypes.ITEM_NAME) ? normalized.getData(DataComponentTypes.ITEM_NAME) : Component.text(normalized.getType().name()));
@@ -197,9 +202,12 @@ public class IngredientManager {
     public static void addItem(String namespace, ItemStack item) {
         if (item == null || item.isEmpty()) return;
         ItemStack normalized = deduplicate(item.asOne());
-        if (!HIDDEN_ITEMS.contains(normalized)) {
+
+        // Critical: Set namespace BEFORE checking visibility
+        ITEM_NAMESPACES.put(normalized, namespace);
+
+        if (!isHidden(normalized)) {
             ALL_ITEMS.add(normalized);
-            ITEM_NAMESPACES.put(normalized, namespace);
             CUSTOM_ORDER.putIfAbsent(normalized, ORDER_COUNTER.getAndIncrement());
 
             Component comp = normalized.hasData(DataComponentTypes.CUSTOM_NAME) ? normalized.getData(DataComponentTypes.CUSTOM_NAME) : (normalized.hasData(DataComponentTypes.ITEM_NAME) ? normalized.getData(DataComponentTypes.ITEM_NAME) : Component.text(normalized.getType().name()));
@@ -211,7 +219,8 @@ public class IngredientManager {
 
     public static void setNamespace(String namespace, ItemStack item) {
         if (item == null || item.isEmpty()) return;
-        ITEM_NAMESPACES.put(item, namespace);
+        // Critical: Must deduplicate here so map keys match
+        ITEM_NAMESPACES.put(deduplicate(item.asOne()), namespace);
     }
 
     public static void removeItem(ItemStack item) {
@@ -240,13 +249,24 @@ public class IngredientManager {
     }
 
     public static boolean isHidden(ItemStack item) {
-        return HIDDEN_ITEMS.contains(deduplicate(item.asOne()));
+        ItemStack normalized = deduplicate(item.asOne());
+        if (HIDDEN_ITEMS.contains(normalized)) return true;
+
+        String ns = ITEM_NAMESPACES.get(normalized);
+        if (ns == null) ns = normalized.getType().getKey().getNamespace();
+
+        Map<String, Boolean> configOrder = NeverEnoughRecipes.CONFIG.namespaceOrder.get();
+        if (configOrder != null && configOrder.containsKey(ns) && !configOrder.get(ns)) {
+            return true;
+        }
+
+        return false;
     }
 
     public static boolean isVisible(Player player, ItemStack item) {
         if (item == null || item.isEmpty()) return false;
         ItemStack normalized = deduplicate(item.asOne());
-        if (HIDDEN_ITEMS.contains(normalized)) return false;
+        if (isHidden(normalized)) return false;
         for (BiPredicate<Player, ItemStack> rule : VISIBILITY_RULES) {
             if (!rule.test(player, normalized)) return false;
         }
@@ -260,8 +280,21 @@ public class IngredientManager {
         return ns.isBlank() ? "unknown" : ns;
     }
 
+    public static Set<String> getAllNamespaces() {
+        Set<String> namespaces = new HashSet<>();
+        for (ItemStack item : ALL_ITEMS) {
+            namespaces.add(getNamespace(item));
+        }
+        return namespaces;
+    }
+
     public static void sortItems(List<ItemStack> items) {
         boolean groupsEnabled = NeverEnoughRecipes.CONFIG.enableItemGroups.get();
+        Map<String, Boolean> rawOrder = NeverEnoughRecipes.CONFIG.namespaceOrder.get();
+        final List<String> namespaceOrder = new ArrayList<>();
+        if (rawOrder != null) {
+            namespaceOrder.addAll(rawOrder.keySet());
+        }
 
         items.sort((a, b) -> {
             ItemGroup groupA = groupsEnabled ? GroupManager.getGroup(a) : null;
@@ -283,14 +316,19 @@ public class IngredientManager {
             if (aUnknown && !bUnknown) return 1;
             if (!aUnknown && bUnknown) return -1;
 
-            boolean aMc = nsA.equals("minecraft");
-            boolean bMc = nsB.equals("minecraft");
+            int indexA = namespaceOrder.indexOf(nsA);
+            int indexB = namespaceOrder.indexOf(nsB);
 
-            if (aMc && !bMc) return -1;
-            if (!aMc && bMc) return 1;
-
-            int nsCompare = nsA.compareToIgnoreCase(nsB);
-            if (nsCompare != 0) return nsCompare;
+            if (indexA != -1 && indexB != -1) {
+                if (indexA != indexB) return Integer.compare(indexA, indexB);
+            } else if (indexA != -1) {
+                return -1;
+            } else if (indexB != -1) {
+                return 1;
+            } else {
+                int nsCompare = nsA.compareToIgnoreCase(nsB);
+                if (nsCompare != 0) return nsCompare;
+            }
 
             Comparator<Either<ItemStack, ItemGroup>> customComparator = NAMESPACE_COMPARATORS.get(nsA);
             if (customComparator != null) {
