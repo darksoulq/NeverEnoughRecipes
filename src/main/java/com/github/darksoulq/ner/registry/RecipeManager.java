@@ -1,6 +1,7 @@
 package com.github.darksoulq.ner.registry;
 
 import com.github.darksoulq.ner.NeverEnoughRecipes;
+import com.github.darksoulq.ner.gui.RecipeTreeMenu;
 import com.github.darksoulq.ner.layout.RecipeCategory;
 import com.github.darksoulq.ner.model.PagedSection;
 import com.github.darksoulq.ner.model.ParsedRecipeView;
@@ -38,6 +39,7 @@ public class RecipeManager {
         RECIPES_CACHE.clear();
         USES_CACHE.clear();
         ALL_COMPILED_VIEWS.clear();
+        RecipeTreeMenu.clearCache();
     }
 
     public static void addCategory(RecipeCategory<?> category) {
@@ -69,11 +71,11 @@ public class RecipeManager {
     }
 
     public static List<ParsedRecipeView> getRecipes(ItemStack item) {
-        return RECIPES_CACHE.getOrDefault(IngredientManager.deduplicate(item.asOne()), Collections.emptyList());
+        return RECIPES_CACHE.getOrDefault(IngredientManager.deduplicate(item.getAmount() == 1 ? item : item.asOne()), Collections.emptyList());
     }
 
     public static List<ParsedRecipeView> getUses(ItemStack item) {
-        return USES_CACHE.getOrDefault(IngredientManager.deduplicate(item.asOne()), Collections.emptyList());
+        return USES_CACHE.getOrDefault(IngredientManager.deduplicate(item.getAmount() == 1 ? item : item.asOne()), Collections.emptyList());
     }
 
     public static List<ParsedRecipeView> getAllRecipes() {
@@ -164,6 +166,7 @@ public class RecipeManager {
         VIEW_TO_RECIPE.clear();
         RECIPE_TO_CATEGORY.clear();
         ALL_COMPILED_VIEWS.clear();
+        RecipeTreeMenu.clearCache();
 
         Map<Class<?>, RecipeCategory<?>> categoryLookupCache = new HashMap<>();
 
@@ -224,6 +227,8 @@ public class RecipeManager {
             NeverEnoughRecipes.CONFIG.namespaceOrder.set(newOrder);
             NeverEnoughRecipes.CONFIG.config.save();
         }
+
+        RecipeTreeMenu.buildCache();
     }
 
     private static boolean hasHiddenResult(ParsedRecipeView parsed, Set<Integer> results) {
@@ -273,7 +278,7 @@ public class RecipeManager {
     }
 
     private static void processSingleItem(ItemStack item, boolean isIgnored, boolean isResult, ParsedRecipeView parsed) {
-        ItemStack normalized = IngredientManager.deduplicate(item.asOne());
+        ItemStack normalized = IngredientManager.deduplicate(item.getAmount() == 1 ? item : item.asOne());
         if (isIgnored || IngredientManager.isHidden(normalized)) return;
 
         IngredientManager.addItem(normalized);

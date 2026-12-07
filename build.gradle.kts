@@ -19,7 +19,7 @@ plugins {
 
 group = "io.github.darksoulq"
 val mcVersion = stonecutter.current.project
-version = "1.7.0-mc.${mcVersion}"
+version = "1.8.0-mc.${mcVersion}"
 
 val yamlParser = Yaml()
 

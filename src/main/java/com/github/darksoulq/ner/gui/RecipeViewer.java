@@ -336,7 +336,7 @@ public class RecipeViewer {
     private static void handleItemClick(Player player, GuiView view, ItemStack item, ClickType click, ItemStack oldTarget, Type oldType, int oldCat, int oldRec, int oldSub, int oldStage, int oldStagePage, int oldProvPage) {
         if (item == null || item.isEmpty()) return;
         PlayerSettings settings = UserManager.get(player.getUniqueId());
-        ControlAction action = settings.resolveAction(click);
+        ControlAction action = settings.resolveAction(click, ControlAction.Context.GLOBAL);
         if (action == null) return;
 
         if (action == ControlAction.VIEW_RECIPE && !RecipeManager.getRecipes(item).isEmpty()) {
@@ -347,6 +347,10 @@ public class RecipeViewer {
             GuiHistory.push(player, () -> GuiManager.open(player, create(player, oldTarget, oldType, oldCat, oldRec, oldSub, oldStage, oldStagePage, oldProvPage)));
             InventoryBackupManager.transition(view);
             GuiManager.open(player, create(player, item, Type.USE, 0, 0, 0, 0, 0, 0));
+        } else if (action == ControlAction.VIEW_TREE && !RecipeManager.getRecipes(item).isEmpty()) {
+            GuiHistory.push(player, () -> GuiManager.open(player, create(player, oldTarget, oldType, oldCat, oldRec, oldSub, oldStage, oldStagePage, oldProvPage)));
+            InventoryBackupManager.transition(view);
+            GuiManager.open(player, RecipeTreeMenu.create(player, item));
         }
     }
 }

@@ -27,6 +27,8 @@ import com.github.darksoulq.ner.user.UserManager;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -35,10 +37,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MenuType;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @SuppressWarnings("UnstableApiUsage")
 public class MainMenu {
@@ -91,6 +90,15 @@ public class MainMenu {
             for (ItemStack item : settings.favourites.get()) {
                 topSource.add(new GuiEntry.ItemEntry(item));
             }
+            Map<String, String> treeBookmarks = settings.bookmarkedTrees.get();
+            if (treeBookmarks != null) {
+                for (String key : treeBookmarks.keySet()) {
+                    ItemStack decoded = RecipeTreeMenu.decodeItem(key);
+                    if (decoded != null && !decoded.isEmpty()) {
+                        topSource.add(new GuiEntry.TreeBookmarkEntry(decoded, key));
+                    }
+                }
+            }
         } else if (mode == FilterMode.CRAFTABLE) {
             for (GuiEntry entry : allEntries) {
                 if (entry instanceof GuiEntry.ItemEntry ie) {
@@ -119,6 +127,48 @@ public class MainMenu {
                 if (entry instanceof GuiEntry.ItemEntry ie) {
                     ItemStack display = IngredientManager.applyModifiers(player, ie.item().clone());
                     return new GuiButton(display, ctx -> handleItemClick(ctx.view(), ie.item(), ctx.clickType(), mode, expanded));
+                } else if (entry instanceof GuiEntry.TreeBookmarkEntry tbe) {
+                    ItemStack display = IngredientManager.applyModifiersOnly(player, tbe.target().clone());
+                    Component baseName = display.hasData(DataComponentTypes.CUSTOM_NAME)
+                        ? display.getData(DataComponentTypes.CUSTOM_NAME)
+                        : (display.hasData(DataComponentTypes.ITEM_NAME)
+                        ? display.getData(DataComponentTypes.ITEM_NAME)
+                        : Component.translatable(display.getType().translationKey()));
+                    Component treeName = Component.text("Recipe Tree [", NamedTextColor.GOLD)
+                        .decoration(TextDecoration.ITALIC, false)
+                        .append(baseName.colorIfAbsent(NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false))
+                        .append(Component.text("]", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+                    display.setData(DataComponentTypes.CUSTOM_NAME, treeName);
+                    display.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+
+                    List<Component> lines = new ArrayList<>();
+                    if (display.hasData(DataComponentTypes.LORE)) {
+                        lines.addAll(display.getData(DataComponentTypes.LORE).lines());
+                    }
+                    if (settings.showTooltips.get()) {
+                        lines.add(TextUtil.parse("<!italic><dark_gray>Click to open bookmarked tree"));
+                        ClickType bookmarkBind = settings.getBind(ControlAction.TOGGLE_BOOKMARK);
+                        lines.add(TextUtil.parse("<!italic><dark_gray>" + IngredientManager.formatBind(bookmarkBind) + " to remove bookmark"));
+                    }
+                    display.setData(DataComponentTypes.LORE, ItemLore.lore().lines(lines).build());
+
+                    return new GuiButton(display, ctx -> {
+                        DynamicPagedLayer<?> currentTop = (DynamicPagedLayer<?>) ctx.view().getGui().getLayers().getFirst();
+                        int currentPage = currentTop.getPage();
+                        ControlAction action = settings.resolveAction(ctx.clickType(), ControlAction.Context.MAIN_MENU);
+                        if (action == ControlAction.TOGGLE_BOOKMARK) {
+                            Map<String, String> nextMap = new LinkedHashMap<>(settings.bookmarkedTrees.get());
+                            nextMap.remove(tbe.key());
+                            settings.bookmarkedTrees.set(nextMap);
+                            settings.config.save();
+                            InventoryBackupManager.transition(ctx.view());
+                            GuiManager.open(player, create(player, mode, currentPage, expanded));
+                        } else {
+                            GuiHistory.push(player, () -> GuiManager.open(player, create(player, mode, currentPage, expanded)));
+                            InventoryBackupManager.transition(ctx.view());
+                            GuiManager.open(player, RecipeTreeMenu.openBookmarked(player, tbe.key()));
+                        }
+                    });
                 } else if (entry instanceof GuiEntry.GroupEntry ge) {
                     ItemGroup group = ge.group();
                     if (group.items().isEmpty()) return new GuiItem(ItemStack.empty());
@@ -261,7 +311,7 @@ public class MainMenu {
         if (item == null || item.isEmpty()) return;
         Player player = view.getPlayer();
         PlayerSettings settings = UserManager.get(player.getUniqueId());
-        ControlAction action = settings.resolveAction(click);
+        ControlAction action = settings.resolveAction(click, ControlAction.Context.MAIN_MENU);
         if (action == null) return;
 
         DynamicPagedLayer<?> topLayer = (DynamicPagedLayer<?>) view.getGui().getLayers().getFirst();
@@ -277,6 +327,11 @@ public class MainMenu {
             InventoryBackupManager.transition(view);
             addToRecents(player, item);
             GuiManager.open(player, RecipeViewer.create(player, item, RecipeViewer.Type.USE));
+        } else if (action == ControlAction.VIEW_TREE && !RecipeManager.getRecipes(item).isEmpty()) {
+            GuiHistory.push(player, () -> GuiManager.open(player, create(player, mode, currentPage, expanded)));
+            InventoryBackupManager.transition(view);
+            addToRecents(player, item);
+            GuiManager.open(player, RecipeTreeMenu.create(player, item));
         } else if (action == ControlAction.TOGGLE_BOOKMARK) {
             toggleBookmark(player, item);
             InventoryBackupManager.transition(view);

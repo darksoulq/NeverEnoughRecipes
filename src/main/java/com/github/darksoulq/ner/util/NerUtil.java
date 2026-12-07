@@ -2,6 +2,7 @@ package com.github.darksoulq.ner.util;
 
 import com.github.darksoulq.abyssallib.world.gui.GuiManager;
 import com.github.darksoulq.ner.gui.InventoryBackupManager;
+import com.github.darksoulq.ner.gui.RecipeTreeMenu;
 import com.github.darksoulq.ner.gui.RecipeViewer;
 import com.github.darksoulq.ner.layout.RecipeCategory;
 import com.github.darksoulq.ner.model.ParsedRecipeView;
@@ -31,6 +32,14 @@ public final class NerUtil {
             InventoryBackupManager.transition(GuiManager.OPEN_VIEWS.get(player.getOpenInventory()));
         }
         GuiManager.open(player, RecipeViewer.create(player, item, RecipeViewer.Type.USE));
+    }
+
+    public static void openTreeView(Player player, ItemStack item) {
+        if (item == null || item.isEmpty()) return;
+        if (GuiManager.OPEN_VIEWS.containsKey(player.getOpenInventory())) {
+            InventoryBackupManager.transition(GuiManager.OPEN_VIEWS.get(player.getOpenInventory()));
+        }
+        GuiManager.open(player, RecipeTreeMenu.create(player, item));
     }
 
     public record RecipeData(ParsedRecipeView view, Object rawRecipe, RecipeCategory<?> category, ItemStack catalyst, Map<Integer, List<ItemStack>> inputs, Map<Integer, List<ItemStack>> outputs) {

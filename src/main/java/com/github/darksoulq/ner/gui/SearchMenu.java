@@ -62,7 +62,7 @@ public class SearchMenu {
                 ItemStack display = IngredientManager.applyModifiers(player, item.clone());
                 return new GuiButton(display, ctx -> {
                     PlayerSettings settings = UserManager.get(player.getUniqueId());
-                    ControlAction action = settings.resolveAction(ctx.clickType());
+                    ControlAction action = settings.resolveAction(ctx.clickType(), ControlAction.Context.GLOBAL);
                     if (action == null) return;
 
                     if (action == ControlAction.VIEW_RECIPE && !RecipeManager.getRecipes(item).isEmpty()) {
@@ -75,6 +75,11 @@ public class SearchMenu {
                         GuiHistory.push(player, () -> GuiManager.open(player, create(player)));
                         InventoryBackupManager.transition(ctx.view());
                         GuiManager.open(player, RecipeViewer.create(player, item, RecipeViewer.Type.USE));
+                    } else if (action == ControlAction.VIEW_TREE && !RecipeManager.getRecipes(item).isEmpty()) {
+                        transitioning[0] = true;
+                        GuiHistory.push(player, () -> GuiManager.open(player, create(player)));
+                        InventoryBackupManager.transition(ctx.view());
+                        GuiManager.open(player, RecipeTreeMenu.create(player, item));
                     }
                 });
             }

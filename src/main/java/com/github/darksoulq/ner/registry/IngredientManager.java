@@ -127,13 +127,18 @@ public class IngredientManager {
         return current;
     }
 
-    public static ItemStack applyModifiers(Player player, ItemStack item) {
+    public static ItemStack applyModifiersOnly(Player player, ItemStack item) {
         if (item == null || item.isEmpty()) return item;
         ItemStack current = item;
         for (BiFunction<Player, ItemStack, ItemStack> func : MODIFIERS) {
             current = func.apply(player, current);
         }
-        return applyTooltips(player, current);
+        return current;
+    }
+
+    public static ItemStack applyModifiers(Player player, ItemStack item) {
+        if (item == null || item.isEmpty()) return item;
+        return applyTooltips(player, applyModifiersOnly(player, item));
     }
 
     private static ItemStack applyTooltips(Player player, ItemStack item) {
@@ -144,6 +149,7 @@ public class IngredientManager {
         List<Component> extraLore = new ArrayList<>();
         ClickType recipeBind = settings.getBind(ControlAction.VIEW_RECIPE);
         ClickType usesBind = settings.getBind(ControlAction.VIEW_USES);
+        ClickType treeBind = settings.getBind(ControlAction.VIEW_TREE);
 
         boolean hasRecipes = !RecipeManager.getRecipes(item).isEmpty();
         boolean hasUses = !RecipeManager.getUses(item).isEmpty();
@@ -153,6 +159,9 @@ public class IngredientManager {
         }
         if (hasUses) {
             extraLore.add(TextUtil.parse("<!italic><dark_gray>" + formatBind(usesBind) + " for Uses"));
+        }
+        if (hasRecipes) {
+            extraLore.add(TextUtil.parse("<!italic><dark_gray>" + formatBind(treeBind) + " for Recipe Tree"));
         }
 
         if (extraLore.isEmpty()) return item;
@@ -166,7 +175,7 @@ public class IngredientManager {
         return item;
     }
 
-    private static String formatBind(ClickType type) {
+    public static String formatBind(ClickType type) {
         switch (type) {
             case LEFT: return "Left Click";
             case RIGHT: return "Right Click";
@@ -203,7 +212,6 @@ public class IngredientManager {
         if (item == null || item.isEmpty()) return;
         ItemStack normalized = deduplicate(item.asOne());
 
-        // Critical: Set namespace BEFORE checking visibility
         ITEM_NAMESPACES.put(normalized, namespace);
 
         if (!isHidden(normalized)) {
@@ -219,7 +227,6 @@ public class IngredientManager {
 
     public static void setNamespace(String namespace, ItemStack item) {
         if (item == null || item.isEmpty()) return;
-        // Critical: Must deduplicate here so map keys match
         ITEM_NAMESPACES.put(deduplicate(item.asOne()), namespace);
     }
 

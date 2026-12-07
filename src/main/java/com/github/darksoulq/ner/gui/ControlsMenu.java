@@ -21,7 +21,7 @@ import org.bukkit.inventory.MenuType;
 import java.util.Arrays;
 
 public class ControlsMenu {
-    private static final ClickType[] BINDS = { ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT, ClickType.MIDDLE, ClickType.DROP };
+    private static final ClickType[] BINDS = { ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT, ClickType.DROP };
 
     public static Gui create(Player player) {
         PlayerSettings settings = UserManager.get(player.getUniqueId());
@@ -29,12 +29,15 @@ public class ControlsMenu {
 
         return Gui.builder(MenuType.GENERIC_9X4, TextUtil.parse("<white>Controls Configuration"))
             .addFlags(GuiFlag.DISABLE_ADVANCEMENTS, GuiFlag.DISABLE_ITEM_PICKUP)
-            .set(SlotPosition.top(11), buildButton(ControlAction.VIEW_RECIPE, player, transitioning))
-            .set(SlotPosition.top(13), buildButton(ControlAction.VIEW_USES, player, transitioning))
-            .set(SlotPosition.top(15), buildButton(ControlAction.TOGGLE_BOOKMARK, player, transitioning))
+            .set(SlotPosition.top(10), buildButton(ControlAction.VIEW_RECIPE, player, transitioning))
+            .set(SlotPosition.top(11), buildButton(ControlAction.VIEW_USES, player, transitioning))
+            .set(SlotPosition.top(12), buildButton(ControlAction.VIEW_TREE, player, transitioning))
+            .set(SlotPosition.top(14), buildButton(ControlAction.TOGGLE_BOOKMARK, player, transitioning))
+            .set(SlotPosition.top(15), buildButton(ControlAction.CYCLE_TREE_RECIPE, player, transitioning))
+            .set(SlotPosition.top(16), buildButton(ControlAction.PRUNE_TREE_BRANCH, player, transitioning))
             .set(SlotPosition.top(20), buildReturnFromSearchToggle(player, transitioning))
-            .set(SlotPosition.top(21), buildReturnFromConfigToggle(player, transitioning))
-            .set(SlotPosition.top(22), buildShowTooltipsToggle(player, transitioning))
+            .set(SlotPosition.top(22), buildReturnFromConfigToggle(player, transitioning))
+            .set(SlotPosition.top(24), buildShowTooltipsToggle(player, transitioning))
             .set(SlotPosition.top(35), new GuiButton(UiItems.CLOSE.getStack(), ctx -> player.closeInventory()))
             .onOpen(InventoryBackupManager::setup)
             .onClose((view) -> {
@@ -52,6 +55,7 @@ public class ControlsMenu {
         item.editMeta(m -> {
             m.displayName(TextUtil.parse("<!italic><green>" + action.name()));
             m.lore(Arrays.asList(
+                TextUtil.parse("<!italic><gray>Context: <aqua>" + action.context.displayName),
                 TextUtil.parse("<!italic><gray>Current: <yellow>" + current.name()),
                 TextUtil.parse("<!italic><dark_gray>Click to cycle bind")
             ));
